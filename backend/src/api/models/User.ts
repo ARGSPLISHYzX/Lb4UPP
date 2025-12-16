@@ -28,6 +28,9 @@ export class User {
   @Column({ name: 'sms_code_expires_at', type: 'timestamp', nullable: true })
   smsCodeExpiresAt?: Date;
 
+  @Column({ name: 'refresh_token_hash', nullable: true })
+  refreshTokenHash?: string;
+
   @OneToOne(() => Profile, profile => profile.user)
   @JoinColumn({ name: 'id', referencedColumnName: 'userId' })
   profile: Profile;
