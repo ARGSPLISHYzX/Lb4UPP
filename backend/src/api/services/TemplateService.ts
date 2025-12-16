@@ -16,6 +16,10 @@ export class TemplateService {
     });
   }
 
+  async getInventoryActTemplate(): Promise<TemplateDocument | null> {
+    return await this.getTemplateByType('inventory_act');
+  }
+
   async getAllTemplates(): Promise<TemplateDocument[]> {
     return await this.templateRepository.find();
   }
