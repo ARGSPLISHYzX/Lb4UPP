@@ -30,6 +30,9 @@ export class Batch {
   @Column()
   quantity: number;
 
+  @Column({ default: false })
+  isExpired: boolean;
+
   @ManyToOne(() => Product, product => product.batches)
   product: Product;
 
