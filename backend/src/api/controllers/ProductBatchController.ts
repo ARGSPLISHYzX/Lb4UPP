@@ -5,7 +5,7 @@ import { CreateBatchDto } from '../dto/CreateBatchDto';
 import { Product } from '../models/Product';
 import { Batch } from '../models/Batch';
 
-@Controller('api/products-batches')
+@Controller('api')
 export class ProductBatchController {
   constructor(
     private readonly productService: ProductService,
