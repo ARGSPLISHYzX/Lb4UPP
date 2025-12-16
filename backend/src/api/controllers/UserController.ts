@@ -1,5 +1,6 @@
-import { Controller, Get, Post, Put, Delete, Param, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Body, HttpCode, HttpStatus, UseGuards } from '@nestjs/common';
 import { UserService } from '../services/UserService';
+import { AdminGuard } from '../guards/AdminGuard';
 import { User } from '../models/User';
 
 export interface CreateUserDto {
@@ -21,11 +22,13 @@ export class UserController {
   constructor(private readonly userService: UserService) {}
 
   @Get()
+  @UseGuards(AdminGuard) // Apply admin guard to protect this endpoint
   async getAllUsers(): Promise<User[]> {
     return await this.userService.findAll();
   }
 
   @Get(':id')
+  @UseGuards(AdminGuard) // Apply admin guard to protect this endpoint
   async getUserById(@Param('id') id: string): Promise<User> {
     const userId = parseInt(id, 10);
     if (isNaN(userId)) {
@@ -42,6 +45,7 @@ export class UserController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
+  @UseGuards(AdminGuard) // Apply admin guard to protect this endpoint
   async createUser(@Body() createUserDto: CreateUserDto): Promise<User> {
     // Validate role
     const validRoles = ['admin', 'operator', 'manager'];
@@ -62,6 +66,7 @@ export class UserController {
   }
 
   @Put(':id')
+  @UseGuards(AdminGuard) // Apply admin guard to protect this endpoint
   async updateUser(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto): Promise<User> {
     const userId = parseInt(id, 10);
     if (isNaN(userId)) {
@@ -90,6 +95,7 @@ export class UserController {
   }
 
   @Delete(':id')
+  @UseGuards(AdminGuard) // Apply admin guard to protect this endpoint
   async deleteUser(@Param('id') id: string): Promise<void> {
     const userId = parseInt(id, 10);
     if (isNaN(userId)) {
