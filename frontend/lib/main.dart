@@ -14,20 +14,14 @@ class WarehouseApp extends StatelessWidget {
       title: 'Warehouse Management',
       theme: ThemeData(
         useMaterial3: true,
-        primarySwatch: Colors.red,
+        brightness: Brightness.dark, // Changed to dark
+        primarySwatch: Colors.black, // Changed to black
+        scaffoldBackgroundColor: Colors.grey[900], // Added scaffold background
         colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.red,
-          brightness: Brightness.light,
+          seedColor: Colors.black,
+          brightness: Brightness.dark, // Changed to dark
         ),
       ),
-      darkTheme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.red,
-          brightness: Brightness.dark,
-        ),
-      ),
-      themeMode: ThemeMode.system,
       home: const AppShell(),
       debugShowCheckedModeBanner: false,
     );
