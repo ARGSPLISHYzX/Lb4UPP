@@ -19,4 +19,22 @@ export class Setting {
 
   @Column({ name: 'updated_at', type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   updatedAt: Date;
+
+  @Column({ 
+    name: 'inventory_tolerance', 
+    type: 'decimal', 
+    precision: 5, 
+    scale: 4, 
+    nullable: true,
+    default: 0.05
+  })
+  inventoryTolerance?: number;
+
+  @Column({ 
+    name: 'low_stock_threshold', 
+    type: 'integer', 
+    nullable: true,
+    default: 10
+  })
+  lowStockThreshold?: number;
 }
