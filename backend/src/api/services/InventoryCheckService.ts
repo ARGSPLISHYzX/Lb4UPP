@@ -27,7 +27,7 @@ export class InventoryCheckService {
     private rideRepository: Repository<Ride>,
     @InjectRepository(Setting)
     private settingRepository: Repository<Setting>,
-    private discrepancyCalculationService: DiscrepancyCalculationService,
+    private readonly discrepancyCalculationService: DiscrepancyCalculationService,
   ) {}
 
   async create(warehouseId: number, startedById: number): Promise<InventoryCheck> {
