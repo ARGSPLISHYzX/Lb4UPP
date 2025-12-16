@@ -5,12 +5,15 @@ import { User } from '../api/models/User';
 import { generateSecret } from '../modules/auth/totp.service';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { AuthLog } from '../api/models/AuthLog';
 
 @Injectable()
 export class AuthService {
   constructor(
     @InjectRepository(User)
     private userRepository: Repository<User>,
+    @InjectRepository(AuthLog)
+    private authLogRepository: Repository<AuthLog>,
     private jwtService: JwtService,
   ) {}
 
@@ -25,9 +28,12 @@ export class AuthService {
     return otpauthUrl;
   }
 
-  async login(login: string, password: string) {
+  async login(login: string, password: string, ip?: string) {
     const user = await this.userRepository.findOne({ where: { login } });
     
+    let loginSuccess = false;
+    let userId: number | null = null;
+
     if (user && await bcrypt.compare(password, user.passwordHash)) {
       // Generate access token (4 hours)
       const accessToken = this.jwtService.sign(
@@ -47,6 +53,9 @@ export class AuthService {
         refresh_token_hash: refreshTokenHash 
       });
 
+      loginSuccess = true;
+      userId = user.id;
+
       return {
         accessToken,
         refreshToken,
@@ -57,7 +66,24 @@ export class AuthService {
       };
     }
 
+    // Log the authentication attempt
+    if (user) {
+      userId = user.id;
+    }
+
+    await this.logAuthAttempt(userId, ip, loginSuccess);
+
     return null;
+  }
+
+  private async logAuthAttempt(userId: number | null, ip: string | undefined, success: boolean) {
+    const authLog = new AuthLog();
+    authLog.userId = userId || null;
+    authLog.ip = ip;
+    authLog.timestamp = new Date();
+    authLog.success = success;
+
+    await this.authLogRepository.save(authLog);
   }
 
   decodeRefreshToken(refreshToken: string) {

@@ -2,10 +2,14 @@ import { Controller, Post, UseGuards, Req, Body } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { Request } from 'express';
 import * as bcrypt from 'bcrypt';
+import { LoginService } from './login.service';
 
 @Controller('api/auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly loginService: LoginService,
+  ) {}
 
   @Post('2fa/setup')
   async setup2fa(@Req() req: Request): Promise<{ qrCodeUrl: string }> {
@@ -53,6 +57,17 @@ export class AuthController {
       };
     } catch (error) {
       throw new Error('Invalid or expired refresh token');
+    }
+  }
+
+  @Post('login')
+  async login(@Body('login') login: string, @Body('password') password: string, @Req() req: Request) {
+    const ip = req.ip;
+    const result = await this.authService.login(login, password, ip);
+    if (result) {
+      return result;
+    } else {
+      throw new Error('Invalid credentials');
     }
   }
 }
