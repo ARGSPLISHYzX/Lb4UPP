@@ -15,6 +15,10 @@ export class ProductService {
     return await this.productRepository.find();
   }
 
+  async findById(id: number): Promise<Product | null> {
+    return await this.productRepository.findOne({ where: { id } });
+  }
+
   async create(createProductDto: CreateProductDto): Promise<Product> {
     const product = new Product();
     product.sku = createProductDto.sku;

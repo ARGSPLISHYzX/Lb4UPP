@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { BatchService } from '../services/BatchService';
 import { MovementService } from '../services/MovementService';
 import { ProductService } from '../services/ProductService';
+import { SystemLogService } from './SystemLogService';
 
 export interface SyncOperation {
   type: string; // 'incoming' or 'outgoing'
@@ -19,10 +20,12 @@ export class SyncService {
     private readonly batchService: BatchService,
     private readonly movementService: MovementService,
     private readonly productService: ProductService,
+    private readonly systemLogService: SystemLogService,
   ) {}
 
   async processSyncOperations(operations: SyncOperation[]) {
     const results = [];
+    const conflictResults = [];
 
     for (const operation of operations) {
       try {
@@ -45,6 +48,25 @@ export class SyncService {
           error: null,
         });
       } catch (error) {
+        // Log the conflict in system logs
+        await this.systemLogService.logEvent(
+          'sync_conflict',
+          0, // In a real implementation, you'd have the user ID
+          `Sync conflict: ${error.message}`,
+          {
+            operation: operation,
+            error: error.message,
+            timestamp: new Date(),
+          }
+        );
+
+        conflictResults.push({
+          operationId: operation.batchId || operation.productId,
+          result: null,
+          error: error.message,
+          status: 'conflict',
+        });
+
         results.push({
           success: false,
           operationId: operation.batchId || operation.productId,
@@ -55,17 +77,32 @@ export class SyncService {
     }
 
     const successfulCount = results.filter(r => r.success).length;
-    const failedCount = results.length - successfulCount;
+    const failedCount = conflictResults.length;
 
     return {
       totalOperations: operations.length,
       successful: successfulCount,
       failed: failedCount,
       results,
+      conflictResults,
     };
   }
 
   private async processIncomingOperation(operation: SyncOperation) {
+    // Check if product exists
+    if (operation.productId) {
+      const product = await this.productService.findById(operation.productId);
+      if (!product) {
+        throw new Error(`Product with ID ${operation.productId} not found on server`);
+      }
+    }
+
+    // Check if batch exists (if provided)
+    if (operation.batchId) {
+      // In a real implementation, you would check if the batch exists
+      // and is still valid
+    }
+
     // This would implement the logic for incoming operations
     // For example, creating batches or updating quantities
     console.log(`Processing incoming operation: ${JSON.stringify(operation)}`);
@@ -73,6 +110,12 @@ export class SyncService {
   }
 
   private async processOutgoingOperation(operation: SyncOperation) {
+    // Check if batch exists and has sufficient quantity
+    if (operation.batchId) {
+      // In a real implementation, you would check if the batch exists
+      // and has enough quantity for the operation
+    }
+
     // This would implement the logic for outgoing operations
     // For example, reducing batch quantities or creating movements
     console.log(`Processing outgoing operation: ${JSON.stringify(operation)}`);
