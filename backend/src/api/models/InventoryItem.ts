@@ -1,7 +1,8 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
 import { InventoryCheck } from './InventoryCheck';
 import { Product } from './Product';
 import { Location } from './Location';
+import { Ride } from './Ride'; // This represents the transport connection
 
 @Entity()
 export class InventoryItem {
@@ -23,6 +24,9 @@ export class InventoryItem {
   @Column({ name: 'quantity_actual' })
   quantityActual: number;
 
+  @Column({ name: 'ride_id', nullable: true })
+  rideId?: number; // Reference to the associated ride (for transport-related inventory)
+
   @ManyToOne(() => InventoryCheck, inventoryCheck => inventoryCheck.items)
   inventoryCheck: InventoryCheck;
 
@@ -31,4 +35,8 @@ export class InventoryItem {
 
   @ManyToOne(() => Location)
   location: Location;
+
+  @ManyToOne(() => Ride)
+  @JoinColumn({ name: 'ride_id' })
+  ride?: Ride; // Optional relationship to transport
 }

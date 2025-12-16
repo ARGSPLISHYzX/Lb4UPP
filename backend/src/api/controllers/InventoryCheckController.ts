@@ -1,4 +1,4 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, Req } from '@nestjs/common';
+import { Controller, Post, Body, HttpCode, HttpStatus, Req, Get, Param, Query } from '@nestjs/common';
 import { InventoryCheckService } from '../services/InventoryCheckService';
 import { CreateInventoryCheckDto } from '../dto/CreateInventoryCheckDto';
 import { InventoryCheck } from '../models/InventoryCheck';
@@ -23,5 +23,16 @@ export class InventoryCheckController {
     );
     
     return { id: inventoryCheck.id };
+  }
+
+  @Get('inventory-checks/:id/items')
+  async getInventoryItems(
+    @Param('id') id: string,
+    @Query('locationCode') locationCode: string
+  ) {
+    return await this.inventoryCheckService.getItemsForLocation(
+      parseInt(id),
+      locationCode
+    );
   }
 }
