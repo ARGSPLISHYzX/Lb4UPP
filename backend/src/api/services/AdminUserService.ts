@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { User } from '../models/User';
 import { Profile } from '../models/Profile';
+import { Role } from '../models/Role';
 import * as bcrypt from 'bcrypt';
 
 export interface CreateUserDto {
@@ -21,6 +22,8 @@ export class AdminUserService {
     private userRepository: Repository<User>,
     @InjectRepository(Profile)
     private profileRepository: Repository<Profile>,
+    @InjectRepository(Role)
+    private roleRepository: Repository<Role>,
     private dataSource: DataSource,
   ) {}
 
@@ -53,17 +56,30 @@ export class AdminUserService {
       const passwordHash = await bcrypt.hash(createUserDto.password, saltRounds);
 
       // Find the role based on the name
-      // For now, we'll assume role ID 2 is for operator (we might need to create roles in the DB)
-      // In a real implementation, we would fetch the actual role by name
-      const roleId = 2; // Default to operator role
+      const role = await this.roleRepository.findOne({
+        where: { name: createUserDto.roleName }
+      });
+
+      if (!role) {
+        throw new BadRequestException(`Role ${createUserDto.roleName} does not exist`);
+      }
 
       // Create user
       const user = new User();
       user.login = createUserDto.login;
       user.passwordHash = passwordHash;
-      user.roleId = roleId;
+      user.roleId = role.id;
 
       const savedUser = await queryRunner.manager.save(user);
+
+      // Create profile
+      const profile = new Profile();
+      profile.userId = savedUser.id;
+      profile.fullName = createUserDto.fullName;
+      profile.email = createUserDto.email;
+      profile.phone = createUserDto.phone;
+
+      await queryRunner.manager.save(profile);
 
       await queryRunner.commitTransaction();
       return savedUser;
