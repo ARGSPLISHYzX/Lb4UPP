@@ -23,7 +23,8 @@
     "helmet": "^7.0.0",
     "express-rate-limit": "^6.10.0",
     "speakeasy": "^2.0.0",
-    "qrcode": "^1.5.3"
+    "qrcode": "^1.5.3",
+    "@nestjs/schedule": "^3.0.0"
   },
   "devDependencies": {
     "nodemon": "^3.0.1",
