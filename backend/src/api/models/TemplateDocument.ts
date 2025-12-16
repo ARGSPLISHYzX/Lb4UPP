@@ -1,5 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
-import { User } from './User';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 
 @Entity()
 export class TemplateDocument {
@@ -10,21 +9,17 @@ export class TemplateDocument {
   name: string;
 
   @Column({ name: 'template_type' })
-  templateType: string; // 'incoming', 'outgoing', etc.
+  templateType: string; // 'inventory_act', 'incoming_invoice', etc.
 
-  @Column({ type: 'text' })
-  content: string; // The template content in some format (HTML, Markdown, etc.)
+  @Column('text') // Store as text regardless of format (HTML, JSON, etc.)
+  content: string;
 
-  @Column({ name: 'created_at', type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
-  @Column({ name: 'updated_at', type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
+  @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
 
   @Column({ name: 'created_by', nullable: true })
   createdById?: number;
-
-  @ManyToOne(() => User)
-  @JoinColumn({ name: 'created_by' })
-  createdBy?: User;
 }
