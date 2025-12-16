@@ -18,6 +18,7 @@ class InventoryItemsScreen extends StatefulWidget {
 class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
   List<InventoryItem> _items = [];
   bool _isLoading = true;
+  bool _hasExcessiveDiscrepancies = false;
   final InventoryCheckService _inventoryService = InventoryCheckService();
 
   @override
@@ -35,6 +36,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
       setState(() {
         _items = items;
         _isLoading = false;
+        _checkForExcessiveDiscrepancies();
       });
     } catch (e) {
       setState(() {
@@ -47,6 +49,36 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
         ),
       );
     }
+  }
+
+  void _checkForExcessiveDiscrepancies() {
+    bool hasExcessive = false;
+    for (final item in _items) {
+      if (item.hasSignificantDiscrepancy) {
+        hasExcessive = true;
+        break;
+      }
+    }
+    setState(() {
+      _hasExcessiveDiscrepancies = hasExcessive;
+      if (_hasExcessiveDiscrepancies) {
+        // Show notification about significant discrepancy
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Обнаружено расхождение >5%. Требуется подтверждение администратора'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    });
+  }
+
+  void _updateItemQuantity(int index, String value) {
+    final quantity = int.tryParse(value) ?? 0;
+    setState(() {
+      _items[index].actualQuantity = quantity;
+      _checkForExcessiveDiscrepancies(); // Recheck when quantities change
+    });
   }
 
   @override
@@ -63,18 +95,47 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
                 )
               : RefreshIndicator(
                   onRefresh: _loadItems,
-                  child: ListView.builder(
-                    itemCount: _items.length,
-                    itemBuilder: (context, index) {
-                      final item = _items[index];
-                      return _buildItemCard(item);
-                    },
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: ListView.builder(
+                          itemCount: _items.length,
+                          itemBuilder: (context, index) {
+                            final item = _items[index];
+                            return _buildItemCard(item, index);
+                          },
+                        ),
+                      ),
+                      
+                      // Finish button at the bottom
+                      Container(
+                        padding: const EdgeInsets.all(16.0),
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _hasExcessiveDiscrepancies ? null : () {_finishInventory();}, // Disable if discrepancies are excessive
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _hasExcessiveDiscrepancies ? Colors.grey : Colors.green,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                          child: Text(
+                            _hasExcessiveDiscrepancies 
+                              ? 'ЗАВЕРШИТЬ (БЛОКИРОВАН)' 
+                              : 'ЗАВЕРШИТЬ ИНВЕНТАРИЗАЦИЮ',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
     );
   }
 
-  Widget _buildItemCard(InventoryItem item) {
+  Widget _buildItemCard(InventoryItem item, int index) {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Padding(
@@ -131,9 +192,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
               ),
               initialValue: item.actualQuantity.toString(),
               onChanged: (value) {
-                setState(() {
-                  item.actualQuantity = int.tryParse(value) ?? 0;
-                });
+                _updateItemQuantity(index, value);
               },
             ),
             
@@ -175,6 +234,45 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _finishInventory() {
+    // Logic to finish inventory check
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Подтверждение'),
+          content: const Text('Вы уверены, что хотите завершить инвентаризацию?'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop(); // Close dialog
+              },
+              child: const Text('Отмена'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                // Actually finish the inventory check
+                _confirmFinishInventory();
+                Navigator.of(context).pop(); // Close dialog
+              },
+              child: const Text('Завершить'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _confirmFinishInventory() {
+    // This would typically send the inventory check data to the backend
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Инвентаризация успешно завершена'),
+        backgroundColor: Colors.green,
       ),
     );
   }

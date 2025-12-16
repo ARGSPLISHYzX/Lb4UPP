@@ -35,13 +35,14 @@ class InventoryItem {
 
   double get discrepancyPercentage {
     if (systemQuantity == 0) {
-      return actualQuantity > 0 ? 100.0 : 0.0; // If system is 0 but actual > 0, it's 100% discrepancy
+      // If system is 0 but actual > 0, discrepancy is 100% (1.0)
+      return actualQuantity > 0 ? 100.0 : 0.0;
     }
     return ((actualQuantity - systemQuantity).abs() / systemQuantity) * 100;
   }
 
   bool get hasSignificantDiscrepancy {
-    // Assuming 5% threshold
+    // Using 5% threshold
     return discrepancyPercentage > 5.0;
   }
 }
