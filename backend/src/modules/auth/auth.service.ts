@@ -59,4 +59,30 @@ export class AuthService {
 
     return null;
   }
+
+  decodeRefreshToken(refreshToken: string) {
+    return this.jwtService.decode(refreshToken) as { userId: number };
+  }
+
+  async findUserById(userId: number) {
+    return await this.userRepository.findOne({ where: { id: userId } });
+  }
+
+  generateAccessToken(user: User) {
+    return this.jwtService.sign(
+      { userId: user.id, login: user.login },
+      { expiresIn: '4h', secret: process.env.JWT_SECRET || 'defaultSecret' }
+    );
+  }
+
+  generateRefreshToken(user: User) {
+    return this.jwtService.sign(
+      { userId: user.id },
+      { expiresIn: '7d', secret: process.env.JWT_REFRESH_SECRET || 'defaultRefreshSecret' }
+    );
+  }
+
+  async updateRefreshToken(userId: number, refreshTokenHash: string) {
+    await this.userRepository.update(userId, { refresh_token_hash: refreshTokenHash });
+  }
 }
