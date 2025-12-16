@@ -9,7 +9,8 @@
     "test": "jest",
     "lint": "eslint src/",
     "lint-staged": "lint-staged",
-    "typeorm": "typeorm-ts-node-esm"
+    "typeorm": "typeorm-ts-node-esm",
+    "generate-docs": "ts-node src/docs/generate-user-guide.ts"
   },
   "dependencies": {
     "express": "^4.18.2",
