@@ -11,10 +11,26 @@ class _ReceivingGoodsScreenState extends State<ReceivingGoodsScreen> {
   final TextEditingController _actualQuantityController = TextEditingController();
   String _selectedProduct = '';
   String _selectedLocation = '';
+  int _expectedQuantity = 100; // This would come from the document
   int _actualQuantity = 0;
+  bool _hasDiscrepancy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _actualQuantityController.addListener(_onQuantityChanged);
+  }
+
+  void _onQuantityChanged() {
+    setState(() {
+      _actualQuantity = int.tryParse(_actualQuantityController.text) ?? 0;
+      _hasDiscrepancy = _actualQuantity != _expectedQuantity;
+    });
+  }
 
   @override
   void dispose() {
+    _actualQuantityController.removeListener(_onQuantityChanged);
     _actualQuantityController.dispose();
     super.dispose();
   }
@@ -61,34 +77,67 @@ class _ReceivingGoodsScreenState extends State<ReceivingGoodsScreen> {
                 hintText: 'Введите количество',
                 border: OutlineInputBorder(),
               ),
-              onChanged: (value) {
-                setState(() {
-                  _actualQuantity = int.tryParse(value) ?? 0;
-                });
-              },
             ),
             const SizedBox(height: 16),
             
-            Align(
-              alignment: Alignment.center,
-              child: Text(
-                'Ожидаемое количество: 100', // This would typically come from the document
-                style: const TextStyle(fontSize: 16),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: _hasDiscrepancy ? Colors.orange[100] : Colors.green[100],
+                      border: Border.all(
+                        color: _hasDiscrepancy ? Colors.orange : Colors.green,
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ожидаемое: $_expectedQuantity',
+                          style: const TextStyle(fontSize: 16),
+                        ),
+                        Text(
+                          'Фактическое: $_actualQuantity',
+                          style: const TextStyle(fontSize: 16),
+                        ),
+                        Text(
+                          'Разница: ${_actualQuantity - _expectedQuantity}',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: _hasDiscrepancy 
+                              ? (_actualQuantity > _expectedQuantity ? Colors.green : Colors.red) 
+                              : Colors.black,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
             
             const Spacer(),
             
+            // Conditional button based on discrepancy
             Center(
-              child: ElevatedButton(
-                onPressed: _actualQuantity > 0 
-                  ? () {
-                      // Process receiving with the actual quantity
-                      _processReceiving();
-                    } 
-                  : null,
-                child: const Text('Записать приём'),
-              ),
+              child: _hasDiscrepancy
+                  ? ElevatedButton(
+                      onPressed: _actualQuantity > 0 ? _confirmDiscrepancy : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.orange,
+                      ),
+                      child: const Text('Подтвердить расхождение'),
+                    )
+                  : ElevatedButton(
+                      onPressed: _actualQuantity > 0 && _actualQuantity == _expectedQuantity
+                          ? _confirmReceiving
+                          : null,
+                      child: const Text('Записать приём'),
+                    ),
             ),
           ],
         ),
@@ -142,11 +191,37 @@ class _ReceivingGoodsScreenState extends State<ReceivingGoodsScreen> {
     }
   }
 
-  void _processReceiving() {
-    // Handle the receiving process
-    print('Processing receiving for: $_selectedProduct at $_selectedLocation with $_actualQuantity items');
-    
-    // Show confirmation dialog
+  void _confirmDiscrepancy() {
+    // Show discrepancy confirmation dialog
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Подтверждение расхождения'),
+        content: Text(
+          'Обнаружено расхождение:\n'
+          'Ожидаемое: $_expectedQuantity\n'
+          'Фактическое: $_actualQuantity\n'
+          'Разница: ${_actualQuantity - _expectedQuantity}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Отмена'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _sendToServer();
+            },
+            child: const Text('Подтвердить'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmReceiving() {
+    // Show confirmation dialog for normal receiving
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -165,17 +240,22 @@ class _ReceivingGoodsScreenState extends State<ReceivingGoodsScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.of(context).pop();
-              // Actual processing would happen here
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Приём товара записан'),
-                  backgroundColor: Colors.green,
-                ),
-              );
+              _sendToServer();
             },
             child: const Text('Подтвердить'),
           ),
         ],
+      ),
+    );
+  }
+
+  void _sendToServer() {
+    // This would send data to the server
+    String action = _hasDiscrepancy ? 'расхождение' : 'приём';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Данные о $action отправлены на сервер'),
+        backgroundColor: _hasDiscrepancy ? Colors.orange : Colors.green,
       ),
     );
   }
