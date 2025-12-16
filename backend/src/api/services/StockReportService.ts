@@ -5,6 +5,7 @@ import { Batch } from '../models/Batch';
 import { Product } from '../models/Product';
 import { Warehouse } from '../models/Warehouse';
 import { Location } from '../models/Location';
+import { LocationHistory } from '../models/LocationHistory';
 
 export interface StockReportOptions {
   warehouseId?: number;
@@ -21,6 +22,14 @@ export interface StockReportItem {
   warehouseId: number;
 }
 
+export interface MovementHistoryItem {
+  movedAt: Date;
+  sku: string;
+  productName: string;
+  fromLocationCode: string;
+  toLocationCode: string;
+}
+
 @Injectable()
 export class StockReportService {
   constructor(
@@ -30,6 +39,10 @@ export class StockReportService {
     private productRepository: Repository<Product>,
     @InjectRepository(Warehouse)
     private warehouseRepository: Repository<Warehouse>,
+    @InjectRepository(Location)
+    private locationRepository: Repository<Location>,
+    @InjectRepository(LocationHistory)
+    private locationHistoryRepository: Repository<LocationHistory>,
   ) {}
 
   async getStockReport(options: StockReportOptions): Promise<StockReportItem[]> {
@@ -71,6 +84,33 @@ export class StockReportService {
       name: row.name,
       totalQuantity: parseInt(row.totalQuantity, 10),
       warehouseId: row.warehouseId,
+    }));
+  }
+
+  // Method to get movement history with JOINs
+  async getMovementHistory(): Promise<MovementHistoryItem[]> {
+    const queryBuilder = this.locationHistoryRepository.createQueryBuilder('location_history')
+      .innerJoin('location_history.batch', 'batch')
+      .innerJoin('batch.product', 'product')
+      .innerJoin('location_history.fromLocation', 'from_location')
+      .innerJoin('location_history.toLocation', 'to_location')
+      .select([
+        'location_history.movedAt as movedAt',
+        'product.sku as sku',
+        'product.name as productName',
+        'from_location.code as fromLocationCode',
+        'to_location.code as toLocationCode',
+      ]);
+
+    const rawResults = await queryBuilder.getRawMany();
+
+    // Convert raw results to MovementHistoryItem objects
+    return rawResults.map(row => ({
+      movedAt: new Date(row.movedAt),
+      sku: row.sku,
+      productName: row.productName,
+      fromLocationCode: row.fromLocationCode,
+      toLocationCode: row.toLocationCode,
     }));
   }
 }
