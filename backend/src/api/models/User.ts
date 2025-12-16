@@ -1,6 +1,7 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToOne, JoinColumn, ManyToOne } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToOne, JoinColumn, ManyToOne, OneToMany } from 'typeorm';
 import { Profile } from './Profile';
 import { Role } from './Role';
+import { AuthLog } from './AuthLog';
 
 @Entity()
 export class User {
@@ -37,4 +38,7 @@ export class User {
 
   @ManyToOne(() => Role, role => role.users)
   role: Role;
+
+  @OneToMany(() => AuthLog, authLog => authLog.user)
+  authLogs?: AuthLog[];
 }
