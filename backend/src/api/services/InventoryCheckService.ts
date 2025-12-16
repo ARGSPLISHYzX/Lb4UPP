@@ -7,6 +7,8 @@ import { InventoryItem } from '../models/InventoryItem';
 import { Location } from '../models/Location';
 import { Batch } from '../models/Batch';
 import { Ride } from '../models/Ride';
+import { DiscrepancyCalculationService } from './DiscrepancyCalculationService';
+import { Setting } from '../models/Setting';
 
 @Injectable()
 export class InventoryCheckService {
@@ -23,6 +25,9 @@ export class InventoryCheckService {
     private batchRepository: Repository<Batch>,
     @InjectRepository(Ride)
     private rideRepository: Repository<Ride>,
+    @InjectRepository(Setting)
+    private settingRepository: Repository<Setting>,
+    private discrepancyCalculationService: DiscrepancyCalculationService,
   ) {}
 
   async create(warehouseId: number, startedById: number): Promise<InventoryCheck> {
@@ -130,5 +135,60 @@ export class InventoryCheckService {
     }
 
     return await this.inventoryItemRepository.save(inventoryItem);
+  }
+
+  /**
+   * Gets the inventory tolerance threshold from settings
+   * @returns The threshold value as a decimal (e.g., 0.05 for 5%)
+   */
+  async getInventoryToleranceThreshold(): Promise<number> {
+    const setting = await this.settingRepository.findOne({
+      where: { key: 'inventory_tolerance' }
+    });
+
+    if (!setting) {
+      // Default to 5% if no setting is found
+      return 0.05; 
+    }
+
+    // Parse the value from the setting
+    const threshold = parseFloat(setting.value);
+    
+    // Validate that it's a valid number
+    if (isNaN(threshold)) {
+      return 0.05; // Default to 5% if value is not a valid number
+    }
+
+    return threshold;
+  }
+
+  /**
+   * Checks if any item in the inventory check has discrepancies exceeding the threshold
+   * @param inventoryCheckId ID of the inventory check
+   * @returns True if any item has excessive discrepancy, false otherwise
+   */
+  async hasExcessiveDiscrepancies(inventoryCheckId: number): Promise<boolean> {
+    // Get the tolerance threshold
+    const threshold = await this.getInventoryToleranceThreshold();
+
+    // Get all inventory items for this check
+    const inventoryItems = await this.inventoryItemRepository.find({
+      where: { inventoryId: inventoryCheckId }
+    });
+
+    // Check each item for excessive discrepancy
+    for (const item of inventoryItems) {
+      const isExcessive = this.discrepancyCalculationService.isDiscrepancyExcessive(
+        item.quantityActual,
+        item.quantitySystem,
+        threshold
+      );
+
+      if (isExcessive) {
+        return true;
+      }
+    }
+
+    return false;
   }
 }
