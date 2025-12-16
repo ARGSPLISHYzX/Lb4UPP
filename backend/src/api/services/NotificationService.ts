@@ -17,7 +17,7 @@ export class NotificationService {
     private notificationChannelRepository: Repository<NotificationChannel>,
     @InjectRepository(User)
     private userRepository: Repository<User>,
-    private telegramService: TelegramService, // We'll create this later
+    private readonly telegramService: TelegramService,
   ) {}
 
   async sendTestNotification(request: NotificationRequest): Promise<any> {
@@ -46,20 +46,21 @@ export class NotificationService {
     let result;
     switch (channel.name.toLowerCase()) {
       case 'telegram':
-        result = await this.telegramService.sendMessage(
-          channel.config.chatId, // Assuming config contains chatId
-          message
+        result = await this.telegramService.sendNotification(
+          channel,
+          message,
+          request.userId
         );
         break;
       case 'email':
         // Would implement email sending
         // For now, we'll simulate sending an email
-        result = { success: true, method: 'email', recipient: channel.config.email };
+        result = { success: true, method: 'email', recipient: channel.config?.email };
         break;
       case 'sms':
         // Would implement SMS sending (using a provider like Twilio)
         // For now, we'll simulate sending an SMS
-        result = { success: true, method: 'sms', recipient: channel.config.phoneNumber };
+        result = { success: true, method: 'sms', recipient: channel.config?.phoneNumber };
         break;
       default:
         throw new Error(`Unsupported channel type: ${channel.name}`);
