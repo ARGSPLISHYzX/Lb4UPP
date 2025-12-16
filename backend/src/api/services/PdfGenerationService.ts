@@ -29,17 +29,24 @@ export interface DocumentItemData {
 export class PdfGenerationService {
   constructor(private readonly templateService: TemplateService) {}
 
-  async generatePdf(document: DocumentData): Promise<Buffer> {
-    // Get the appropriate template based on document type
-    const template = await this.templateService.getTemplateByType(document.type);
+  async generateAndSavePdf(document: DocumentData): Promise<string> {
+    // Create the directory structure if it doesn't exist
+    const year = document.date.getFullYear();
+    const month = String(document.date.getMonth() + 1).padStart(2, '0'); // Month is 0-indexed
+    
+    const directoryPath = path.join('storage', 'documents', year.toString(), month);
+    await fs.ensureDir(directoryPath);
+    
+    // Generate filename in the format: PR-{year}-{number}.pdf
+    const filename = `PR-${year}-${String(document.id).padStart(5, '0')}.pdf`;
+    const fullPath = path.join(directoryPath, filename);
     
     // Create a new PDF document
     const doc = new PDFDocument();
-    const buffers: Buffer[] = [];
-
-    doc.on('data', buffers.push.bind(buffers));
-    doc.on('end', () => {});
-
+    
+    // Write to file
+    doc.pipe(fs.createWriteStream(fullPath));
+    
     // Add document title
     doc.fontSize(20).text(`Накладная ${document.type.toUpperCase()}`, { align: 'center' });
     doc.moveDown();
@@ -55,14 +62,42 @@ export class PdfGenerationService {
     // Add table of items
     this.addItemsTable(doc, document.items);
 
+    // Finalize the PDF
     doc.end();
     
-    // Wait for the document to finish
-    return new Promise<Buffer>((resolve) => {
+    // Return the full path to the saved file
+    return path.join(year.toString(), month, filename);
+  }
+  
+  async generatePdf(document: DocumentData): Promise<Buffer> {
+    return new Promise<Buffer>((resolve, reject) => {
+      // Create a new PDF document
+      const doc = new PDFDocument();
+      const buffers: Buffer[] = [];
+
+      doc.on('data', buffers.push.bind(buffers));
       doc.on('end', () => {
         const pdfData = Buffer.concat(buffers);
         resolve(pdfData);
       });
+      doc.on('error', reject);
+
+      // Add document title
+      doc.fontSize(20).text(`Накладная ${document.type.toUpperCase()}`, { align: 'center' });
+      doc.moveDown();
+
+      // Add document details
+      doc.fontSize(12);
+      doc.text(`ID: ${document.id}`);
+      doc.text(`Поставщик: ${document.supplier ?? 'N/A'}`);
+      doc.text(`Дата: ${document.date.toLocaleDateString()}`);
+      doc.text(`Создал: ${document.createdBy.fullName}`);
+      doc.moveDown();
+
+      // Add table of items
+      this.addItemsTable(doc, document.items);
+
+      doc.end();
     });
   }
 

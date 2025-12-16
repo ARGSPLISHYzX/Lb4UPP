@@ -38,10 +38,22 @@ export class PdfController {
       }
     };
 
-    const pdfBuffer = await this.pdfGenerationService.generatePdf(mockDocumentData);
-
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename=document-${id}.pdf`);
-    res.send(pdfBuffer);
+    try {
+      const pdfPath = await this.pdfGenerationService.generateAndSavePdf(mockDocumentData);
+      
+      // Send success response with the path
+      res.json({
+        success: true,
+        message: 'PDF generated and saved successfully',
+        path: pdfPath
+      });
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Error generating PDF',
+        error: error.message
+      });
+    }
   }
 }
