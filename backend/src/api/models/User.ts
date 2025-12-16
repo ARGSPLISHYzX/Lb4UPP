@@ -16,6 +16,12 @@ export class User {
   @Column({ name: 'role_id', nullable: true })
   roleId: number;
 
+  @Column({ nullable: true })
+  phone?: string;
+
+  @Column({ name: '2fa_secret', nullable: true })
+  twoFaSecret?: string;
+
   @OneToOne(() => Profile, profile => profile.user)
   @JoinColumn({ name: 'id', referencedColumnName: 'userId' })
   profile: Profile;
