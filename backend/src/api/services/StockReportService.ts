@@ -113,4 +113,24 @@ export class StockReportService {
       toLocationCode: row.toLocationCode,
     }));
   }
+
+  // Method to get total stock count across all warehouses
+  async getTotalStocks(): Promise<number> {
+    const queryBuilder = this.batchRepository.createQueryBuilder('batch')
+      .select('SUM(batch.quantity) AS totalQuantity');
+
+    const result = await queryBuilder.getRawOne();
+    return parseInt(result?.totalQuantity || '0', 10);
+  }
+
+  // Method to get recent movements within a specified time period
+  async getRecentMovements(hours: number = 24): Promise<number> {
+    const hoursAgo = new Date();
+    hoursAgo.setHours(hoursAgo.getHours() - hours);
+
+    const queryBuilder = this.locationHistoryRepository.createQueryBuilder('location_history')
+      .where('location_history.movedAt >= :hoursAgo', { hoursAgo });
+
+    return await queryBuilder.getCount();
+  }
 }

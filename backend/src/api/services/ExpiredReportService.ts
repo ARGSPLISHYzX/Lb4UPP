@@ -73,4 +73,15 @@ export class ExpiredReportService {
       quantity: parseInt(row.quantity, 10),
     }));
   }
+
+  // Method to get count of expired batches
+  async getExpiredBatchesCount(): Promise<number> {
+    const today = new Date();
+    
+    const queryBuilder = this.batchRepository.createQueryBuilder('batch')
+      .innerJoin('batch.product', 'product')
+      .where('batch.expiryDate < :today', { today });
+
+    return await queryBuilder.getCount();
+  }
 }
