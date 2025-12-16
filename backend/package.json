@@ -32,7 +32,8 @@
     "prom-client": "^14.2.0",
     "validator": "^13.9.0",
     "@nestjs/swagger": "^7.1.0",
-    "swagger-ui-express": "^4.6.0"
+    "swagger-ui-express": "^4.6.0",
+    "js-yaml": "^4.1.0"
   },
   "devDependencies": {
     "nodemon": "^3.0.1",
