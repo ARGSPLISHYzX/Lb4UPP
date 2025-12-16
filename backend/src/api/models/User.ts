@@ -22,6 +22,12 @@ export class User {
   @Column({ name: '2fa_secret', nullable: true })
   twoFaSecret?: string;
 
+  @Column({ name: 'sms_code', nullable: true })
+  smsCode?: string;
+
+  @Column({ name: 'sms_code_expires_at', type: 'timestamp', nullable: true })
+  smsCodeExpiresAt?: Date;
+
   @OneToOne(() => Profile, profile => profile.user)
   @JoinColumn({ name: 'id', referencedColumnName: 'userId' })
   profile: Profile;
