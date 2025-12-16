@@ -1,4 +1,7 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
+import { InventoryCheck } from './InventoryCheck';
+import { Product } from './Product';
+import { Location } from './Location';
 
 @Entity()
 export class InventoryItem {
@@ -19,4 +22,13 @@ export class InventoryItem {
 
   @Column({ name: 'quantity_actual' })
   quantityActual: number;
+
+  @ManyToOne(() => InventoryCheck, inventoryCheck => inventoryCheck.items)
+  inventoryCheck: InventoryCheck;
+
+  @ManyToOne(() => Product)
+  product: Product;
+
+  @ManyToOne(() => Location)
+  location: Location;
 }

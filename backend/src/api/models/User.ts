@@ -1,4 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToOne, JoinColumn, ManyToOne } from 'typeorm';
+import { Profile } from './Profile';
+import { Role } from './Role';
 
 @Entity()
 export class User {
@@ -13,4 +15,11 @@ export class User {
 
   @Column({ name: 'role_id', nullable: true })
   roleId: number;
+
+  @OneToOne(() => Profile, profile => profile.user)
+  @JoinColumn({ name: 'id', referencedColumnName: 'userId' })
+  profile: Profile;
+
+  @ManyToOne(() => Role, role => role.users)
+  role: Role;
 }
