@@ -3,6 +3,7 @@ import { BatchService } from '../services/BatchService';
 import { MovementService } from '../services/MovementService';
 import { ProductService } from '../services/ProductService';
 import { SystemLogService } from './SystemLogService';
+import { NotificationService } from './NotificationService';
 
 export interface SyncOperation {
   type: string; // 'incoming' or 'outgoing'
@@ -21,6 +22,7 @@ export class SyncService {
     private readonly movementService: MovementService,
     private readonly productService: ProductService,
     private readonly systemLogService: SystemLogService,
+    private readonly notificationService: NotificationService,
   ) {}
 
   async processSyncOperations(operations: SyncOperation[]) {
@@ -50,9 +52,9 @@ export class SyncService {
       } catch (error) {
         // Log the conflict in system logs
         await this.systemLogService.logEvent(
-          'sync_conflict',
+          'sync_error',
           0, // In a real implementation, you'd have the user ID
-          `Sync conflict: ${error.message}`,
+          `Sync error: ${error.message}`,
           {
             operation: operation,
             error: error.message,
@@ -60,11 +62,14 @@ export class SyncService {
           }
         );
 
+        // Send notification to admin about the sync error
+        await this.notifySyncError(error, operation);
+
         conflictResults.push({
           operationId: operation.batchId || operation.productId,
           result: null,
           error: error.message,
-          status: 'conflict',
+          status: 'error',
         });
 
         results.push({
@@ -120,5 +125,29 @@ export class SyncService {
     // For example, reducing batch quantities or creating movements
     console.log(`Processing outgoing operation: ${JSON.stringify(operation)}`);
     return { message: 'Outgoing operation processed' };
+  }
+
+  private async notifySyncError(error: any, operation: SyncOperation) {
+    try {
+      // Find admin users to notify
+      const adminUsers = await this.findAdminUsers();
+      
+      for (const adminUser of adminUsers) {
+        const message = `Ошибка синхронизации офлайн-операций!\nТип операции: ${operation.type}\nID операции: ${operation.batchId || operation.productId}\nОшибка: ${error.message}`;
+        
+        console.log(`Should notify admin ${adminUser.id} about sync error: ${message}`);
+        
+        // In a real implementation, we would use the notification service:
+        // await this.notificationService.sendNotificationToUser(adminUser.id, message);
+      }
+    } catch (notificationError) {
+      console.error('Failed to send sync error notification:', notificationError);
+    }
+  }
+
+  private async findAdminUsers(): Promise<Array<{id: number, name: string}>> {
+    // This would query the database for users with admin role
+    // For now, we'll return a mock result
+    return [{ id: 1, name: 'Admin User' }];
   }
 }
