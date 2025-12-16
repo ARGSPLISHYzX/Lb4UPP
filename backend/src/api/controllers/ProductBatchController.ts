@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Body, ValidationPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body } from '@nestjs/common';
 import { ProductService } from '../services/ProductService';
 import { BatchService } from '../services/BatchService';
-import { CreateBatchDto } from '../dto/CreateBatchDto';
+import { ZodValidationPipe } from '../pipes/ZodValidationPipe';
+import { CreateBatchSchema } from '../validation/validationSchemas';
 import { Product } from '../models/Product';
 import { Batch } from '../models/Batch';
 
@@ -19,7 +20,7 @@ export class ProductBatchController {
 
   @Post('batches')
   async createBatch(
-    @Body(ValidationPipe) createBatchDto: CreateBatchDto,
+    @Body(new ZodValidationPipe(CreateBatchSchema)) createBatchDto: any,
   ): Promise<Batch> {
     return this.batchService.create(createBatchDto);
   }
